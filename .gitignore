@@ -1,0 +1,6 @@
+logs/
+*.log
+test_debug/
+.DS_Store
+__pycache__/
+*.py[cod]

@@ -1,0 +1,48 @@
+#!/bin/bash --login
+#SBATCH --job-name=2b1_px_new
+#SBATCH --output=/mnt/research/woldring_lab/Members/Patimar/Protenix/logs/%x_%A_%a.out
+#SBATCH --time=04:00:00
+#SBATCH --gpus=a100:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
+#SBATCH --array=0-220%10
+
+set -euo pipefail
+
+# 1. Setup
+module purge
+module load CUDA/12.4.0
+# module load Miniforge3
+source ~/miniconda3/etc/profile.d/conda.sh
+conda activate px
+
+export CUDA_VISIBLE_DEVICES=0
+
+# Disable tokenizer parallel weirdness / debugging noise
+export CUDA_LAUNCH_BLOCKING=1
+export TORCH_SHOW_CPP_STACKTRACES=1
+
+export LAYERNORM_TYPE=torch
+export USE_DEEPSPEED_KERNELS=0
+export CUDA_MODULE_LOADING=LAZY
+
+#export LAYERNORM_TYPE=torch
+#export TRITON_CACHE_DIR=/mnt/home/aljetsal/protenix/outputs/triton_cache
+#mkdir -p $TRITON_CACHE_DIR
+
+# 2. Select the specific file for this task
+# SLURM_ARRAY_TASK_ID will be 0, then 1, then 2...
+INPUT_FILE="/mnt/scratch/patimara/Protenix/karlgren_JSON_batch_1b1/drug_${SLURM_ARRAY_TASK_ID}.json"
+OUTPUT_DIR="/mnt/scratch/patimara/Protenix/outputs/1b1/drug_${SLURM_ARRAY_TASK_ID}"
+
+echo "Processing file: $INPUT_FILE"
+echo "Outputting to: $OUTPUT_DIR"
+
+# 3. Run Protenix
+# Note: "predict" is now "pred"
+
+protenix pred \
+  --input $INPUT_FILE \
+  --out_dir $OUTPUT_DIR \
+  --seeds 101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120 \
+  --model_name protenix_base_20250630_v1.0.0
